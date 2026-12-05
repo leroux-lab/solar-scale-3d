@@ -1,14 +1,20 @@
 # 📓 Project Engineering Notebook & Handoff: Solar Scale 3D (`solar-scale-3d`)
 
+> **Overview:** Interactive 3D Solar System, Exoplanet & Hypergiant Star scale visualizer built with Three.js, Electron, and PWA — featuring true 1:1 relative diameter lineups and World-vs-World side, overlay, and volume-fit comparisons.
+
 - **GitHub Profile:** [@leroux-lab](https://github.com/leroux-lab)
 - **GitHub Repository:** [https://github.com/leroux-lab/solar-scale-3d](https://github.com/leroux-lab/solar-scale-3d)
 - **Live Web & Mobile PWA URL:** [https://leroux-lab.github.io/solar-scale-3d/](https://leroux-lab.github.io/solar-scale-3d/)
-- **Project Workspace:** `C:\Users\NJler\.gemini\antigravity\scratch\solar-scale-3d`
+- **Project Workspace:** `C:\Users\NJler\GitHub\solar-scale-3d`
 - **Master Portfolio Tracker:** [`MASTER_PORTFOLIO_NOTEBOOK.md`](file:///C:/Users/NJler/.gemini/antigravity/scratch/MASTER_PORTFOLIO_NOTEBOOK.md)
 
 ---
 
 ## Executive Status Summary: All 3 Cross-Platform Apps Completed
+
+- [x] **v2.0 Web Application (`Three.js` + `GitHub Pages`)** — Live at [https://leroux-lab.github.io/solar-scale-3d/](https://leroux-lab.github.io/solar-scale-3d/) (True Scale Lineup, World vs. World Volume Fit, Procedural `1024×512` PBR Assets, 4-Step SVG Quick-Start Tutorial)
+- [x] **v2.0 Windows Desktop Application (`Electron`)** — Packaged standalone `dist/SolarScale-win32-x64/SolarScale.exe` & `dist/SolarScale-Windows-x64.zip` (100% offline embedded server + native Save dialogs)
+- [x] **v2.0 Mobile Application (`PWA` & `Capacitor`)** — Installable offline Service Worker (`sw.js` v11), swipeable pull-down control sheet, portrait 3D framing, and offline `www/` Capacitor bundle
 
 ### 1. 🌐 Web Application (`Three.js` + `GitHub Pages`) — ✅ LIVE
 - **Live URL:** [https://leroux-lab.github.io/solar-scale-3d/](https://leroux-lab.github.io/solar-scale-3d/)

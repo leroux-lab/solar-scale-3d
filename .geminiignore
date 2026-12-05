@@ -1,0 +1,25 @@
+# Dependencies & caches
+node_modules/
+.pnp/
+.cache/
+
+# Build & packaging outputs
+dist/
+build/
+out/
+www/
+release/
+bin/
+obj/
+
+# IDE & OS artifacts
+.vs/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs & coverage
+logs/
+*.log
+coverage/
