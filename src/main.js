@@ -382,14 +382,14 @@ function buildLineupScene() {
       meshGroup.position.set(cursorX, 0, 0);
       lineupGroup.add(meshGroup);
 
-      const labelScale = Math.max(2.5, Math.min(r * 1.1, 11.5));
+      const labelScale = Math.max(r * 0.78, 0.45);
       const label = createLabelSprite(
         body.name,
         `${body.earthRatio}× Earth`,
         body.color,
         labelScale
       );
-      label.position.set(cursorX, r + labelScale * 0.25 + 0.8, 0);
+      label.position.set(cursorX, r * 1.06 + labelScale * 0.145, 0);
       lineupGroup.add(label);
 
       lineupMeshes[id] = { group: meshGroup, label, x: cursorX, r: Math.max(r, 0.45), body };
