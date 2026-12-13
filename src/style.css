@@ -1053,3 +1053,49 @@ body.hud-hidden .planet-dock {
   .pill-btn { padding: 5px 6px; }
   .brand { flex-wrap: wrap; }
 }
+
+#order-controls { font-size: .8rem; }
+#toggle-solar-order {
+  appearance: none;
+  width: 32px;
+  height: 18px;
+  border-radius: 12px;
+  background: #34455a;
+  padding: 3px;
+  cursor: pointer;
+}
+#toggle-solar-order::before {
+  content: "";
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: white;
+}
+#toggle-solar-order:checked { background: #268cc2; }
+#toggle-solar-order:checked::before { transform: translateX(14px); }
+#solar-tools:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  margin-top: 5px;
+  font-size: .69rem;
+  color: var(--text-muted);
+}
+#solar-tools button { min-height: 28px; white-space: nowrap; }
+.solar-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font: 500 12px system-ui, sans-serif;
+  color: #e1efff;
+  background: #080e18bf;
+  border: 1px solid #94c5f329;
+  border-radius: 6px;
+  cursor: pointer;
+  padding: 5px 7px;
+}
+.solar-label:hover, .solar-label:focus-visible { border-color: var(--accent); }
+@media (max-width: 820px) {
+  .solar-label { font-size: 10px; padding: 4px; }
+}

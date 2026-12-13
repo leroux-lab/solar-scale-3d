@@ -1,7 +1,7 @@
-import { upgradeMaps, addSky, shadeEarth, shadeRings, ringTexture, shadeStar, stellarTime } from './worlds.js?v=12';
+import { upgradeMaps, addSky, shadeEarth, shadeRings, ringTexture, shadeStar, stellarTime } from './worlds.js?v=13';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { BODIES, createPlanetMaps, createSaturnRingTexture } from './planetsData.js?v=12';
+import { BODIES, createPlanetMaps, createSaturnRingTexture } from './planetsData.js?v=13';
 
 // ============================================================================
 // 1. Scene, Camera, Renderer & Controls
@@ -337,6 +337,8 @@ scene.add(compareGroup);
 const state = {
   mode: 'lineup', // 'lineup' | 'compare'
   lineupTier: 'planetary', // 'planetary' | 'stellar'
+  solarOrder: false,
+  overview: false,
   selectedBodyId: 'earth',
   showSunInLineup: true,
   compareAId: 'earth',
@@ -368,8 +370,11 @@ function buildLineupScene() {
   lineupMeshes = {};
   sunLineupMesh = null;
 
-  document.getElementById('sun-toggle-row').style.display =
-    state.lineupTier === 'planetary' ? 'block' : 'none';
+  const planetary = state.lineupTier === 'planetary';
+  document.getElementById('order-controls').hidden = !planetary;
+  document.getElementById('solar-tools').hidden = !state.solarOrder;
+  document.getElementById('sun-toggle-row').hidden = !planetary || state.solarOrder;
+  syncDock();
 
   if (state.lineupTier === 'planetary') {
     const grid = new THREE.GridHelper(280, 70, 0x1e3a8a, 0x0b132b);
@@ -378,8 +383,9 @@ function buildLineupScene() {
     grid.material.opacity = 0.18;
     lineupGroup.add(grid);
 
-    let cursorX = -24;
-    const order = [
+    grid.visible = !state.solarOrder;
+    let cursorX = state.solarOrder ? -14 : -24;
+    const order = state.solarOrder ? SOLAR_ORDER.slice(1) : [
       'ceres',
       'pluto',
       'moon',
@@ -399,7 +405,9 @@ function buildLineupScene() {
       const body = BODIES.find((b) => b.id === id);
       const r = body.earthRatio;
       const gap = r < 1.2 ? 2.6 : r * 1.35 + 3.2;
-      cursorX += r + gap * 0.5;
+      // Leave room for rings, the solar corona and the inner planet labels.
+      const clearance = id === 'saturn' ? r * 2.35 : r;
+      cursorX += state.solarOrder ? clearance + 10 : r + gap * 0.5;
 
       const meshGroup = createBodyMesh(body, r);
       meshGroup.position.set(cursorX, 0, 0);
@@ -416,7 +424,7 @@ function buildLineupScene() {
       lineupGroup.add(label);
 
       lineupMeshes[id] = { group: meshGroup, label, x: cursorX, r: Math.max(r, 0.45), body };
-      cursorX += r + gap * 0.5;
+      cursorX += state.solarOrder ? clearance : r + gap * 0.5;
     });
 
     const sunBody = BODIES.find((b) => b.id === 'sun');
@@ -424,7 +432,7 @@ function buildLineupScene() {
     sunLineupMesh = createBodyMesh(sunBody, sunR);
     const sunCenterX = -28 - sunR;
     sunLineupMesh.position.set(sunCenterX, 0, 0);
-    sunLineupMesh.visible = state.showSunInLineup;
+    sunLineupMesh.visible = state.solarOrder || state.showSunInLineup;
     lineupGroup.add(sunLineupMesh);
 
     const sunLabel = createLabelSprite('The Sun', '109.3× Earth Width!', '#f59e0b', 16);
@@ -509,6 +517,7 @@ function updateArenaButtons() {
 }
 
 function selectBodyInLineup(id, fly = true) {
+  state.overview = false;
   state.selectedBodyId = id;
   const body = BODIES.find((b) => b.id === id);
   if (!body) return;
@@ -551,7 +560,7 @@ function selectBodyInLineup(id, fly = true) {
 
   document.querySelector('.dock-item.active')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   if (fly && state.mode === 'lineup' && lineupMeshes[id]) {
-    if (id === 'sun' && state.lineupTier === 'planetary' && !state.showSunInLineup) {
+    if (id === 'sun' && state.lineupTier === 'planetary' && !state.solarOrder && !state.showSunInLineup) {
       state.showSunInLineup = true;
       document.getElementById('toggle-sun-lineup').checked = true;
       if (sunLineupMesh) sunLineupMesh.visible = true;
@@ -873,6 +882,7 @@ function buildCompareScene() {
 // ============================================================================
 function setMode(newMode) {
   state.mode = newMode;
+  syncDock();
 
   document.querySelectorAll('.mode-tab').forEach((t) => {
     t.classList.toggle('active', t.dataset.mode === newMode);
@@ -885,7 +895,8 @@ function setMode(newMode) {
   compareGroup.visible = newMode === 'compare';
 
   if (newMode === 'lineup') {
-    selectBodyInLineup(state.selectedBodyId, true);
+    if (state.overview) showSolarSystem();
+    else selectBodyInLineup(state.selectedBodyId, true);
   } else if (newMode === 'compare') {
     buildCompareScene();
   }
@@ -946,13 +957,77 @@ BODIES.forEach((b) => {
   selectB.add(new Option(`${b.name} (${b.earthRatio}× Earth)`, b.id, false, b.id === state.compareBId));
 });
 
+const SOLAR_ORDER = ['sun', 'mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
+const dockButtons = new Map([...dockEl.children].map(btn => [btn.dataset.id, btn]));
+
+// Project fixed-size labels so even Mercury stays readable in the full lineup.
+const solarLabels = SOLAR_ORDER.slice(1).map((id, index) => {
+  const button = document.createElement('button');
+  button.className = 'solar-label';
+  button.textContent = BODIES.find(b => b.id === id).name;
+  button.hidden = true;
+  button.addEventListener('click', () => selectBodyInLineup(id));
+  container.appendChild(button);
+  return { id, index, button, point: new THREE.Vector3() };
+});
+
+function positionSolarLabels() {
+  const show = state.mode === 'lineup' && state.lineupTier === 'planetary' &&
+    state.solarOrder && state.overview && !state.hudHidden && !camFlight.active;
+  const narrow = innerWidth < 1100;
+  for (const { id, index, button, point } of solarLabels) {
+    if (!show) {
+      button.hidden = true;
+      continue;
+    }
+    point.copy(lineupMeshes[id].group.position).project(camera);
+    const x = (1 + point.x) * innerWidth / 2;
+    const y = (1 - point.y) * innerHeight / 2;
+    button.hidden = Math.abs(point.z) > 1 || Math.abs(point.x) > 1 || Math.abs(point.y) > 1;
+    // Alternate above and below on small screens, staggering the rocky planets.
+    const offset = narrow ? (index % 2 ? 1 : -1) * (index < 2 ? 74 : 44) : (index % 2 ? 1 : -1) * 76;
+    button.style.left = Math.max(31, Math.min(innerWidth - 31, x)) + 'px';
+    button.style.top = (y + offset) + 'px';
+  }
+}
+
+function syncDock() {
+  const solar = state.mode === 'lineup' && state.lineupTier === 'planetary' && state.solarOrder;
+  // Reuse the original buttons and listeners, including their keyboard traversal order.
+  dockEl.replaceChildren(...(solar ? SOLAR_ORDER.map(id => dockButtons.get(id)) : dockButtons.values()));
+}
+
+function showSolarSystem() {
+  selectBodyInLineup('sun', false);
+  state.overview = true;
+  const left = lineupMeshes.sun.x - 17;
+  const last = lineupMeshes.neptune;
+  const right = last.x + last.r + 6;
+  const center = (left + right) / 2;
+  const width = innerWidth > 820 ? innerWidth - 380 : innerWidth;
+  const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
+  const distance = Math.max(32, (right - left) * innerHeight / (2 * width)) / Math.tan(halfFov);
+  flyCameraTo(new THREE.Vector3(center, 4, distance), new THREE.Vector3(center, 0, 0));
+}
+
+document.getElementById('toggle-solar-order').addEventListener('change', event => {
+  state.solarOrder = event.target.checked;
+  buildLineupScene();
+  if (state.solarOrder) showSolarSystem();
+  else selectBodyInLineup(state.overview || (state.selectedBodyId === 'sun' && !state.showSunInLineup)
+    ? 'earth' : state.selectedBodyId);
+});
+document.getElementById('show-solar-system').addEventListener('click', showSolarSystem);
+
 // Mode 1 listeners (Segmented Controls + Checkboxes)
 document.querySelectorAll('#arena-segmented .seg-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     state.lineupTier = btn.dataset.tier;
     updateArenaButtons();
     buildLineupScene();
-    if (state.lineupTier === 'stellar' && state.selectedBodyId !== 'betelgeuse' && state.selectedBodyId !== 'uyscuti') {
+    if (state.lineupTier === 'planetary' && state.solarOrder) {
+      showSolarSystem();
+    } else if (state.lineupTier === 'stellar' && state.selectedBodyId !== 'betelgeuse' && state.selectedBodyId !== 'uyscuti') {
       selectBodyInLineup('uyscuti', true);
     } else if (state.lineupTier === 'planetary' && (state.selectedBodyId === 'betelgeuse' || state.selectedBodyId === 'uyscuti')) {
       selectBodyInLineup('jupiter', true);
@@ -1076,6 +1151,7 @@ async function handleExportJson() {
     app: 'Solar Scale 3D',
     timestamp: new Date().toISOString(),
     activeMode: state.mode,
+    lineupOrder: state.lineupTier === 'stellar' ? 'stellar' : state.solarOrder ? 'solar' : 'size',
     selectedBody: selected,
     comparison: {
       worldA: state.compareAId,
@@ -1233,7 +1309,8 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
-  if (state.mode === 'lineup') selectBodyInLineup(state.selectedBodyId);
+  if (state.mode === 'lineup' && state.overview) showSolarSystem();
+  else if (state.mode === 'lineup') selectBodyInLineup(state.selectedBodyId);
   else buildCompareScene();
 });
 
@@ -1522,7 +1599,7 @@ function animate() {
       if (label) {
         const distance = camera.position.distanceTo(label.position);
         // Suppress oversized labels at close range while keeping the overview legible.
-        label.visible = !state.hudHidden && label.scale.x < 0.52 * distance * camera.aspect;
+        label.visible = !state.overview && !state.hudHidden && label.scale.x < 0.52 * distance * camera.aspect;
       }
       if (body.id !== 'sun') {
         group.userData.sphere.rotation.y += dt * 0.048;
@@ -1551,6 +1628,7 @@ function animate() {
     camera.setViewOffset(innerWidth, innerHeight, insetX, insetY, innerWidth, innerHeight);
   }
   renderer.render(scene, camera);
+  positionSolarLabels();
 }
 
 animate();
