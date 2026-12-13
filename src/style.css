@@ -981,3 +981,75 @@ body.hud-hidden .planet-dock {
     gap: 7px;
   }
 }
+
+/* Observatory view */
+:root {
+  --panel-bg: rgba(9, 16, 27, .88);
+  --panel-border: rgba(171, 202, 235, .17);
+  --accent: #91d9ff;
+  --text-muted: #a2b5ca;
+}
+.brand, .mode-tabs, .inspector-panel, .planet-dock {
+  box-shadow: 0 8px 32px #0004;
+}
+.brand { background: transparent; border-color: transparent; box-shadow: none; padding-left: 0; }
+.brand-icon { color: var(--accent); font-size: 30px; }
+.mobile-top-actions { padding-left: 14px; }
+.pill-btn, .sheet-chevron, .mode-tab, .dock-item {
+  background: transparent;
+  color: #c6d6e9;
+  font-weight: 500;
+}
+.pill-btn { border-color: var(--panel-border); background: #0e1826c9; }
+.mode-tab.active, .seg-btn.active, .dock-item.active {
+  background: #193249;
+  border-color: #6896b6;
+  box-shadow: none;
+  color: #c5ecff;
+}
+.mode-tab { padding: 8px 22px; }
+.inspector-panel { padding: 17px; scrollbar-width: thin; scrollbar-color: #263b50 transparent; }
+.sheet-handle-title, .stat-label, .control-group > label {
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+.section-header, #panel-lineup .control-group > label { display: none; }
+.analogy-card { background: transparent; border: none; padding: 10px 0 0; gap: 9px; }
+.analogy-title { font-size: 27px; font-weight: 500; letter-spacing: -.03em; }
+.analogy-object { color: var(--accent); font-size: 13px; font-weight: 500; }
+.analogy-desc { font-size: 13px; line-height: 1.5; }
+.planet-facts-list { order: 1; gap: 8px; background: transparent; border: 0; padding: 6px 0 0; }
+.planet-facts-list li { color: #c0ccdd; padding-left: 11px; border-left: 1px solid #476884; }
+.stat-box { padding: 9px; background: #91b9e510; }
+.stat-val { font-variant-numeric: tabular-nums; }
+.credits { display: block; font-size: 10px; color: var(--text-muted); text-align: center; }
+.credits a { color: inherit; }
+.planet-dock { width: max-content; padding: 6px; gap: 2px; touch-action: pan-x; }
+.dock-item { padding: 5px 10px; }
+.dock-dot {
+  width: 21px; height: 21px;
+  background-size: cover;
+  box-shadow: inset -5px -2px 7px #000c, inset 1px 1px 2px #ffffff44;
+}
+@media (min-width: 821px) {
+  .sheet-pill { display: none; }
+  .inspector-panel:not(.minimized) .sheet-handle-title { font-size: 0; }
+  .inspector-panel:not(.minimized) .sheet-handle-title::after { content: "Scale details"; font-size: 10px; }
+  .panel-sheet-handle { cursor: pointer; }
+  .inspector-panel { max-height: calc(100dvh - 154px); }
+}
+@media (max-width: 820px) {
+  .inspector-panel { bottom: calc(74px + env(safe-area-inset-bottom)); padding: 12px; }
+  .mobile-top-actions { padding-left: 0; }
+  .brand { padding: 0; }
+  .brand-icon { font-size: 21px; }
+  .mode-tab { padding: 7px 10px; }
+  .dock-item { min-height: 34px; }
+}
+@media (max-width: 400px) {
+  .brand-icon { display: none; }
+  .pill-btn { padding: 5px 6px; }
+  .brand { flex-wrap: wrap; }
+}

@@ -1,11 +1,12 @@
-const CACHE_NAME = 'solar-scale-3d-v11';
+const CACHE_NAME = 'solar-scale-3d-v12';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './src/style.css',
-  './src/main.js',
-  './src/planetsData.js',
+  './src/style.css?v=12',
+  './src/main.js?v=12',
+  './src/worlds.js?v=12',
+  './src/planetsData.js?v=12',
   './icon-192.png',
   './icon-512.png',
   './icon.svg',

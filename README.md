@@ -16,8 +16,8 @@ An interactive **3D Solar System, Exoplanet & Hypergiant Star Scale Visualizer**
    - Quick **Swap (`⇄`)**, preset chips, and visual comparison bars for **Diameter**, **Surface Area**, **Volume**, **Mass**, and **Surface Gravity (`g`)** with Earth weight equivalents.
 
 ## 🎨 Visual & Cross-Platform Features
-- **High-Res Procedural PBR Assets:** `1024×512` paired Albedo, Bump, and Roughness maps, rotating Earth cloud layer, Fresnel atmospheric rim glow halos, radial UV-mapped Saturn rings with Cassini Division, multi-temperature starfield, and `ACESFilmicToneMapping`.
-- **Focus / Cinematics Mode:** Press `H` or tap **👁️ Focus** to hide the HUD for unobstructed 3D viewing and clean PNG snapshots (`Ctrl+S`).
+- **World rendering:** Local 2K maps, moving clouds, night lights, atmospheric glow, shadowed Saturn rings, animated stars, a Milky Way background and procedural fallback surfaces.
+- **Focus / Cinematics Mode:** Press `H` or tap **Focus** to hide the HUD for unobstructed 3D viewing and clean PNG snapshots (`Ctrl+S`).
 - **Interactive Quick-Start Tutorial:** Skippable 4-step walkthrough at session start (with live 3D mode previews, optional startup opt-out, and `?` replay button in the top bar).
 - **Desktop & Mobile Ready:** Runs 100% offline as a packaged Windows Electron app (`SolarScale.exe`), an installable iOS/Android PWA (`sw.js`), or a Capacitor mobile bundle (`npm run mobile:prep`).
 
@@ -26,3 +26,7 @@ An interactive **3D Solar System, Exoplanet & Hypergiant Star Scale Visualizer**
 python -m http.server 8080
 ```
 Then open `http://localhost:8080` in your browser.
+
+### Visual assets
+
+The 2K maps in `src/textures/` are by [Solar System Scope](https://www.solarsystemscope.com/textures/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The original maps have been renamed. The renderer combines Earth day, night and cloud imagery and applies simulated lighting, atmospheric glow and stellar animation. Exoplanets and dwarf planets use procedural illustrations. Hypergiants use tinted solar imagery as an artist impression. The lighting and rotation speeds are illustrative.

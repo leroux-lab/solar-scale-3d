@@ -1,6 +1,7 @@
+import { upgradeMaps, addSky, shadeEarth, shadeRings, ringTexture, shadeStar, stellarTime } from './worlds.js?v=12';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { BODIES, createPlanetMaps, createSaturnRingTexture } from './planetsData.js?v=11';
+import { BODIES, createPlanetMaps, createSaturnRingTexture } from './planetsData.js?v=12';
 
 // ============================================================================
 // 1. Scene, Camera, Renderer & Controls
@@ -59,14 +60,14 @@ window.addEventListener('pointerdown', (e) => {
 // ============================================================================
 // 2. Lighting, Multi-Temperature Starfield & Procedural Asset Cache
 // ============================================================================
-const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.48);
+const ambientLight = new THREE.AmbientLight(0xb6c8ee, 0.13);
 scene.add(ambientLight);
 
-const dirLight = new THREE.DirectionalLight(0xfffbeb, 2.45);
-dirLight.position.set(-40, 32, 48);
+const dirLight = new THREE.DirectionalLight(0xfff6e9, 3.65);
+dirLight.position.set(-60, 28, 33);
 scene.add(dirLight);
 
-const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.55);
+const rimLight = new THREE.DirectionalLight(0x699add, 0.16);
 rimLight.position.set(35, -18, -40);
 scene.add(rimLight);
 
@@ -99,22 +100,23 @@ function createStarfield() {
   starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   starGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   const starMat = new THREE.PointsMaterial({
-    size: 1.45,
+    size: 1.1,
     sizeAttenuation: true,
     vertexColors: true,
     transparent: true,
-    opacity: 0.88,
+    opacity: 0.55,
   });
   scene.add(new THREE.Points(starGeo, starMat));
 }
 createStarfield();
+addSky(scene);
 
 // Cache PBR texture maps
 const mapsCache = {};
 BODIES.forEach((b) => {
-  mapsCache[b.id] = createPlanetMaps(b.id);
+  mapsCache[b.id] = upgradeMaps(b.id, createPlanetMaps(b.id));
 });
-const saturnRingTex = createSaturnRingTexture();
+const saturnRingTex = ringTexture(createSaturnRingTexture());
 
 function formatLargeNumber(num) {
   if (num >= 1e15) return `${(num / 1e15).toFixed(2)} Quadrillion`;
@@ -126,12 +128,13 @@ function formatLargeNumber(num) {
   return num.toFixed(4);
 }
 
-function createAtmosphereHalo(radius, colorHex, intensity = 0.65) {
-  const geo = new THREE.SphereGeometry(radius * 1.065, 48, 32);
+function createAtmosphereHalo(radius, colorHex, intensity = 0.65, stellar = false) {
+  const geo = new THREE.SphereGeometry(radius * (stellar ? 1.14 : 1.029), 96, 64);
   const mat = new THREE.ShaderMaterial({
     uniforms: {
       glowColor: { value: new THREE.Color(colorHex) },
       intensity: { value: intensity },
+      edge: { value: stellar ? 0.48 : 0.24 },
     },
     vertexShader: `
       varying vec3 vNormal;
@@ -146,10 +149,13 @@ function createAtmosphereHalo(radius, colorHex, intensity = 0.65) {
     fragmentShader: `
       uniform vec3 glowColor;
       uniform float intensity;
+      uniform float edge;
       varying vec3 vNormal;
       varying vec3 vViewDir;
       void main() {
-        float fresnel = pow(max(0.0, 0.72 - dot(-vNormal, vViewDir)), 3.0);
+        float angle = dot(-normalize(vNormal), normalize(vViewDir));
+        float fresnel = pow(smoothstep(0.0, edge, angle), 2.0)
+                      * (1.0 - smoothstep(edge, edge + 0.16, angle));
         gl_FragColor = vec4(glowColor, fresnel * intensity);
       }
     `,
@@ -192,15 +198,17 @@ function createRadialScaleGrid(maxRadius, ringCount = 6, colorHex = 0x1e3a8a) {
 
 function createBodyMesh(body, radius, isTranslucent = false) {
   const group = new THREE.Group();
-  const geo = new THREE.SphereGeometry(radius, 64, 48);
+  const geo = new THREE.SphereGeometry(radius, 112, 72);
   const maps = mapsCache[body.id];
 
   let mat;
   if (body.category === 'star') {
     mat = new THREE.MeshBasicMaterial({
-      map: maps.map,
+      // Tint solar granulation for illustrative stellar surfaces.
+      map: mapsCache.sun.map,
+      color: body.id === 'sun' ? 0xffffff : body.id === 'betelgeuse' ? 0xffad73 : 0xff7348,
       transparent: isTranslucent,
-      opacity: isTranslucent ? 0.35 : 1.0,
+      opacity: isTranslucent ? 0.62 : 1.0,
     });
   } else {
     mat = new THREE.MeshStandardMaterial({
@@ -215,15 +223,18 @@ function createBodyMesh(body, radius, isTranslucent = false) {
     });
   }
 
+  if (body.category === 'star') shadeStar(mat);
+  if (maps.night) shadeEarth(mat, maps.night);
   const sphere = new THREE.Mesh(geo, mat);
+  if (body.id === 'earth') sphere.rotation.y = -1.95;
   sphere.userData = { bodyId: body.id };
   group.add(sphere);
 
   let cloudSphere = null;
   if (maps.cloudMap && !isTranslucent) {
-    const cloudGeo = new THREE.SphereGeometry(radius * 1.016, 48, 32);
+    const cloudGeo = new THREE.SphereGeometry(radius * 1.006, 96, 64);
     const cloudMat = new THREE.MeshStandardMaterial({
-      map: maps.cloudMap,
+      alphaMap: maps.cloudAlpha,
       transparent: true,
       opacity: 0.85,
       roughness: 0.9,
@@ -233,9 +244,10 @@ function createBodyMesh(body, radius, isTranslucent = false) {
     group.add(cloudSphere);
   }
 
-  if (body.atmosphereColor && !isTranslucent) {
-    const intensity = body.category === 'star' ? 0.85 : 0.62;
-    group.add(createAtmosphereHalo(radius, body.atmosphereColor, intensity));
+  if (body.atmosphereColor && (!isTranslucent || body.category === 'star')) {
+    const stellar = body.category === 'star';
+    const intensity = stellar ? 0.85 : body.id === 'earth' ? 0.5 : 0.2;
+    group.add(createAtmosphereHalo(radius, body.atmosphereColor, intensity, stellar));
   }
 
   // Add radial UV-mapped rings for Saturn and Uranus
@@ -251,18 +263,21 @@ function createBodyMesh(body, radius, isTranslucent = false) {
       const t = (v3.length() - innerR) / (outerR - innerR);
       uv.setXY(i, t, 0.5);
     }
-    ringGeo.rotateX(Math.PI / 2.2);
+    ringGeo.rotateX(-1.23);
+    ringGeo.rotateZ(-0.28);
     const ringMat = new THREE.MeshStandardMaterial({
       map: saturnRingTex,
+      emissive: 0x241c14,
       side: THREE.DoubleSide,
       transparent: true,
       opacity: isTranslucent ? 0.25 : 0.9,
       roughness: 0.75,
       depthWrite: false,
     });
+    shadeRings(ringMat, radius);
     group.add(new THREE.Mesh(ringGeo, ringMat));
   } else if (body.id === 'uranus') {
-    const ringGeo = new THREE.RingGeometry(radius * 1.35, radius * 1.6, 64);
+    const ringGeo = new THREE.RingGeometry(radius * 1.52, radius * 1.55, 96);
     ringGeo.rotateY(Math.PI / 6);
     const ringMat = new THREE.MeshBasicMaterial({
       color: 0x67e8f9,
@@ -303,7 +318,8 @@ function createLabelSprite(text, subtext = '', color = '#38bdf8', scale = 4) {
   }
 
   const tex = new THREE.CanvasTexture(canvas);
-  const mat = new THREE.SpriteMaterial({ map: tex, depthTest: false });
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.SpriteMaterial({ map: tex, depthTest: false, toneMapped: false });
   const sprite = new THREE.Sprite(mat);
   sprite.scale.set(scale * 1.15, scale * 1.15 * (160 / 640), 1);
   return sprite;
@@ -336,8 +352,19 @@ const state = {
 let lineupMeshes = {};
 let sunLineupMesh = null;
 
+// World textures are shared across modes. Only label maps belong to a scene.
+function releaseScene(root) {
+  root.traverse(obj => {
+    if (obj.isInstancedMesh) obj.dispose();
+    if (!obj.isSprite) obj.geometry?.dispose();
+    if (obj.isSprite) obj.material.map?.dispose();
+    obj.material?.dispose();
+  });
+  root.clear();
+}
+
 function buildLineupScene() {
-  lineupGroup.clear();
+  releaseScene(lineupGroup);
   lineupMeshes = {};
   sunLineupMesh = null;
 
@@ -347,6 +374,8 @@ function buildLineupScene() {
   if (state.lineupTier === 'planetary') {
     const grid = new THREE.GridHelper(280, 70, 0x1e3a8a, 0x0b132b);
     grid.position.y = -23;
+    grid.material.transparent = true;
+    grid.material.opacity = 0.18;
     lineupGroup.add(grid);
 
     let cursorX = -24;
@@ -376,19 +405,7 @@ function buildLineupScene() {
       meshGroup.position.set(cursorX, 0, 0);
       lineupGroup.add(meshGroup);
 
-      const ringGeo = new THREE.RingGeometry(Math.max(r * 1.15, 0.35), Math.max(r * 1.32, 0.5), 32);
-      ringGeo.rotateX(Math.PI / 2);
-      const ringMat = new THREE.MeshBasicMaterial({
-        color: body.color,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.55,
-      });
-      const ring = new THREE.Mesh(ringGeo, ringMat);
-      ring.position.set(cursorX, -r - 0.3, 0);
-      lineupGroup.add(ring);
-
-      const labelScale = Math.max(3.2, Math.min(r * 1.1, 11.5));
+      const labelScale = Math.max(2.5, Math.min(r * 1.1, 11.5));
       const label = createLabelSprite(
         body.name,
         `${body.earthRatio}× Earth`,
@@ -398,7 +415,7 @@ function buildLineupScene() {
       label.position.set(cursorX, r + labelScale * 0.25 + 0.8, 0);
       lineupGroup.add(label);
 
-      lineupMeshes[id] = { group: meshGroup, x: cursorX, r: Math.max(r, 0.45), body };
+      lineupMeshes[id] = { group: meshGroup, label, x: cursorX, r: Math.max(r, 0.45), body };
       cursorX += r + gap * 0.5;
     });
 
@@ -424,6 +441,8 @@ function buildLineupScene() {
     const scaleFactor = 0.05 / 109.3;
     const grid = new THREE.GridHelper(420, 70, 0x7c2d12, 0x1e1b4b);
     grid.position.y = -90;
+    grid.material.transparent = true;
+    grid.material.opacity = 0.18;
     lineupGroup.add(grid);
 
     let cursorX = -65;
@@ -477,7 +496,7 @@ function buildLineupScene() {
       label.position.set(cursorX, visR + labelScale * 0.28 + 2.5, 0);
       lineupGroup.add(label);
 
-      lineupMeshes[id] = { group: meshGroup, x: cursorX, r: Math.max(visR, 3.5), body };
+      lineupMeshes[id] = { group: meshGroup, label, x: cursorX, r: Math.max(visR, 3.5), body };
       cursorX += visR + gap * 0.5;
     });
   }
@@ -510,12 +529,13 @@ function selectBodyInLineup(id, fly = true) {
   }
 
   const areaRatio = body.earthRatio * body.earthRatio;
+  document.getElementById('sheet-handle-title').textContent = body.name + ' · Details';
   document.getElementById('selected-planet-name').textContent = body.name;
-  document.getElementById('selected-planet-tagline').textContent = body.tagline || '';
+  document.getElementById('selected-planet-tagline').textContent = (body.tagline || '').replace(/^[^a-zA-Z0-9]+/, '');
   document.getElementById('selected-planet-desc').textContent = body.desc;
   const factsEl = document.getElementById('selected-planet-facts');
   if (factsEl) {
-    factsEl.innerHTML = (body.facts || []).map((f) => `<li>${f}</li>`).join('');
+    factsEl.innerHTML = (body.facts || []).map((f) => `<li>${f.replace(/^[^a-zA-Z0-9]+/, '')}</li>`).join('');
   }
   document.getElementById('stat-diameter').textContent = `${body.diameterKm.toLocaleString()} km`;
   document.getElementById('stat-ratio').textContent =
@@ -529,6 +549,7 @@ function selectBodyInLineup(id, fly = true) {
     btn.classList.toggle('active', btn.dataset.id === id);
   });
 
+  document.querySelector('.dock-item.active')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   if (fly && state.mode === 'lineup' && lineupMeshes[id]) {
     if (id === 'sun' && state.lineupTier === 'planetary' && !state.showSunInLineup) {
       state.showSunInLineup = true;
@@ -536,14 +557,11 @@ function selectBodyInLineup(id, fly = true) {
       if (sunLineupMesh) sunLineupMesh.visible = true;
     }
     const target = lineupMeshes[id];
-    const boost = getMobilePortraitBoost();
-    const isDesktop = window.innerWidth > 820;
-    const dist = Math.max(target.r * (boost > 1.1 ? 4.3 : 3.65), boost > 1.1 ? 4.3 : 3.6) * boost;
-    const xOffset = isDesktop ? target.r * 0.28 : 0;
-    const yLookOffset = boost > 1.1 ? target.r * 0.65 : target.r * 0.14;
+    const space = Math.max(1, innerHeight / (innerWidth > 820 ? innerWidth - 380 : innerWidth));
+    const dist = Math.max(target.r, 0.55) * (id === 'saturn' ? 6.45 : 3.95) * space;
     flyCameraTo(
-      new THREE.Vector3(target.x + xOffset - dist * 0.08, target.r * 0.55 + 0.6, dist),
-      new THREE.Vector3(target.x + xOffset, yLookOffset, 0)
+      new THREE.Vector3(target.x - dist * 0.08, target.r * 0.48, dist),
+      new THREE.Vector3(target.x, 0, 0)
     );
   }
 }
@@ -614,7 +632,7 @@ function updateVolumeFill() {
 }
 
 function buildCompareScene() {
-  compareGroup.clear();
+  releaseScene(compareGroup);
   compareMeshes = [];
   volumeInstancedMesh = null;
   volumeTotalCount = 0;
@@ -841,12 +859,12 @@ function buildCompareScene() {
   });
 
   if (state.mode === 'compare') {
-    const boost = getMobilePortraitBoost();
-    const isDesktop = window.innerWidth > 820;
-    const baseDist = state.compareView === 'side' ? 37 : 31;
-    const xLook = isDesktop ? 3.4 : 0;
+    document.getElementById('sheet-handle-title').textContent = 'Comparison';
+    document.querySelector('.dock-item.active')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    const boost = innerWidth > 820 ? Math.max(1, innerHeight / (innerWidth - 380)) : getMobilePortraitBoost();
+    const baseDist = state.compareView === 'side' ? Math.max(37, 3.1 * (largeVisualR + smallVisualR + 1.6)) : 31;
     const yLook = boost > 1.1 ? 1.5 : 1.0;
-    flyCameraTo(new THREE.Vector3(xLook, 4.5, baseDist * boost), new THREE.Vector3(xLook, yLook, 0));
+    flyCameraTo(new THREE.Vector3(0, 4.5, baseDist * boost), new THREE.Vector3(0, yLook, 0));
   }
 }
 
@@ -915,6 +933,14 @@ BODIES.forEach((b) => {
     }
   });
   dockEl.appendChild(btn);
+  const thumbnail = document.createElement('canvas');
+  thumbnail.width = thumbnail.height = 48;
+  const paint = () => {
+    thumbnail.getContext('2d').drawImage(mapsCache[b.id].map.image, -24, 0, 96, 48);
+    btn.firstElementChild.style.backgroundImage = 'url(' + thumbnail.toDataURL() + ')';
+  };
+  paint();
+  mapsCache[b.id].map.onUpdate = paint;
 
   selectA.add(new Option(`${b.name} (${b.earthRatio}× Earth)`, b.id, false, b.id === state.compareAId));
   selectB.add(new Option(`${b.name} (${b.earthRatio}× Earth)`, b.id, false, b.id === state.compareBId));
@@ -1093,10 +1119,10 @@ function setPanelMinimized(minimized) {
   inspectorPanel.classList.toggle('minimized', minimized);
   inspectorPanel.style.transform = '';
   if (sheetChevron) {
-    sheetChevron.textContent = minimized ? '▲ Tap or Pull Up to Show' : '▼ Pull Down to Hide';
+    sheetChevron.textContent = minimized ? 'Expand ↑' : 'Collapse ↓';
   }
   if (btnTogglePanel) {
-    btnTogglePanel.textContent = minimized ? '🎛️ Controls' : '🎛️ Hide';
+    btnTogglePanel.textContent = minimized ? 'Details' : 'Hide';
   }
 }
 
@@ -1207,6 +1233,8 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  if (state.mode === 'lineup') selectBodyInLineup(state.selectedBodyId);
+  else buildCompareScene();
 });
 
 // ============================================================================
@@ -1475,35 +1503,53 @@ const clock = new THREE.Clock();
 
 function animate() {
   requestAnimationFrame(animate);
-  const dt = clock.getDelta();
+  const dt = Math.min(clock.getDelta(), 0.2);
+  stellarTime.value += dt;
 
   if (camFlight.active) {
-    camera.position.lerp(camFlight.pos, Math.min(dt * 4.5, 0.25));
-    controls.target.lerp(camFlight.look, Math.min(dt * 4.5, 0.25));
+    const ease = 1 - Math.exp(-dt * 5);
+    camera.position.lerp(camFlight.pos, ease);
+    controls.target.lerp(camFlight.look, ease);
     if (camera.position.distanceTo(camFlight.pos) < 0.08) {
+      camera.position.copy(camFlight.pos);
+      controls.target.copy(camFlight.look);
       camFlight.active = false;
     }
   }
 
   if (state.mode === 'lineup') {
-    Object.values(lineupMeshes).forEach(({ group, body }) => {
+    Object.values(lineupMeshes).forEach(({ group, body, label }) => {
+      if (label) {
+        const distance = camera.position.distanceTo(label.position);
+        // Suppress oversized labels at close range while keeping the overview legible.
+        label.visible = !state.hudHidden && label.scale.x < 0.52 * distance * camera.aspect;
+      }
       if (body.id !== 'sun') {
-        group.rotation.y += dt * 0.22;
+        group.userData.sphere.rotation.y += dt * 0.048;
       }
       if (group.userData.cloudSphere) {
-        group.userData.cloudSphere.rotation.y += dt * 0.08;
+        group.userData.cloudSphere.rotation.y += dt * 0.058;
       }
     });
   } else if (state.mode === 'compare') {
     compareMeshes.forEach((group) => {
-      group.rotation.y += dt * 0.2;
+      if (group.userData.sphere) group.userData.sphere.rotation.y += dt * 0.048;
+      else group.rotation.y += dt * 0.048;
       if (group.userData.cloudSphere) {
-        group.userData.cloudSphere.rotation.y += dt * 0.08;
+        group.userData.cloudSphere.rotation.y += dt * 0.058;
       }
     });
   }
 
   controls.update();
+  // Offset the projection so orbiting and picking still use the actual world center.
+  const open = !state.hudHidden && !inspectorPanel.classList.contains('minimized');
+  const insetX = open && innerWidth > 820 ? 178 : 0;
+  const insetY = open && innerWidth <= 820 ? inspectorPanel.offsetHeight / 2 : 0;
+  if (camera.view?.offsetX !== insetX || camera.view?.offsetY !== insetY ||
+      camera.view?.fullWidth !== innerWidth || camera.view?.fullHeight !== innerHeight) {
+    camera.setViewOffset(innerWidth, innerHeight, insetX, insetY, innerWidth, innerHeight);
+  }
   renderer.render(scene, camera);
 }
 

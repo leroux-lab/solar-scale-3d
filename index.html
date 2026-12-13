@@ -11,7 +11,7 @@
     <link rel="manifest" href="./manifest.json" />
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
-    <link rel="stylesheet" href="./src/style.css?v=11" />
+    <link rel="stylesheet" href="./src/style.css?v=12" />
     <script type="importmap">
       {
         "imports": {
@@ -26,39 +26,39 @@
 
     <!-- Floating Restore HUD Pill (shown only in Focus / Cinematics Mode) -->
     <button class="pill-btn hud-restore-pill hidden" id="btn-restore-hud" title="Show Interface (H)">
-      👁️ Show HUD
+      Show HUD
     </button>
 
     <!-- Top Navigation & Mode Switcher -->
     <header class="top-bar">
       <div class="brand">
-        <span class="brand-icon">🪐</span>
+        <span class="brand-icon">✧</span>
         <div>
           <h1>Solar Scale <span>3D</span></h1>
           <p class="subtitle">Dwarfs • Planets • Exoplanets • Hypergiants</p>
         </div>
         <div class="mobile-top-actions">
           <button class="pill-btn hidden" id="btn-install-pwa" title="Install App to Home Screen">
-            📲 Install
+            Install
           </button>
           <button class="pill-btn" id="btn-open-tutorial" title="Quick-Start Tutorial">
             ?
           </button>
           <button class="pill-btn" id="btn-focus-hud" title="Focus Mode — Hide HUD (H)">
-            👁️ Focus
+            Focus
           </button>
           <button class="pill-btn" id="btn-toggle-panel" title="Toggle Inspector Panel">
-            🎛️ Controls
+            Details
           </button>
         </div>
       </div>
 
       <nav class="mode-tabs" role="tablist">
         <button class="mode-tab active" data-mode="lineup" id="tab-lineup">
-          1. True Scale Lineup
+          Lineup
         </button>
         <button class="mode-tab" data-mode="compare" id="tab-compare">
-          2. Size &amp; Scale Comparison
+          Compare
         </button>
       </nav>
     </header>
@@ -69,8 +69,8 @@
       <div class="panel-sheet-handle" id="panel-drag-handle" role="button" tabindex="0" title="Swipe down or tap to hide/show controls">
         <div class="sheet-pill"></div>
         <div class="sheet-handle-row">
-          <span class="sheet-handle-title" id="sheet-handle-title">🪐 Controls &amp; Scale Details</span>
-          <span class="sheet-chevron" id="sheet-chevron">▼ Pull Down to Hide</span>
+          <span class="sheet-handle-title" id="sheet-handle-title">World details</span>
+          <span class="sheet-chevron" id="sheet-chevron">Collapse ↓</span>
         </div>
       </div>
 
@@ -83,10 +83,10 @@
           </div>
 
           <div class="control-group">
-            <label>3D Lineup Arena</label>
+            <label>Stage</label>
             <div class="segmented-control" id="arena-segmented" role="group" aria-label="3D Lineup Arena">
-              <button class="seg-btn active" data-tier="planetary">🪐 Planetary Stage</button>
-              <button class="seg-btn" data-tier="stellar">🌟 Stellar Titans</button>
+              <button class="seg-btn active" data-tier="planetary">Planets</button>
+              <button class="seg-btn" data-tier="stellar">Stellar titans</button>
             </div>
           </div>
 
@@ -94,7 +94,7 @@
             <div class="toggle-row" id="sun-toggle-row">
               <label class="checkbox-label">
                 <input type="checkbox" id="toggle-sun-lineup" checked />
-                <span>Show the Sun's Giant Edge Next to Planets</span>
+                <span>Show the Sun in the lineup</span>
               </label>
             </div>
           </div>
@@ -156,9 +156,9 @@
           <div class="control-group">
             <label>Comparison View</label>
             <div class="segmented-control" id="compare-view-segmented" role="group" aria-label="Comparison View">
-              <button class="seg-btn active" data-view="side">↔️ Side</button>
-              <button class="seg-btn" data-view="concentric">🎯 Overlay</button>
-              <button class="seg-btn" data-view="volume">🫙 Volume</button>
+              <button class="seg-btn active" data-view="side">Side</button>
+              <button class="seg-btn" data-view="concentric">Overlay</button>
+              <button class="seg-btn" data-view="volume">Volume</button>
             </div>
           </div>
 
@@ -202,13 +202,14 @@
         <div class="desktop-toolbar">
           <div class="button-row">
             <button class="btn secondary" id="btn-save-png" title="Save 3D Snapshot (Ctrl+S)">
-              📸 Save 3D PNG
+              Save PNG
             </button>
             <button class="btn secondary" id="btn-export-json" title="Export Scale Report (Ctrl+E)">
-              💾 Export JSON
+              Export JSON
             </button>
           </div>
           <div class="desktop-status" id="desktop-status"></div>
+          <small class="credits">Maps by <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></small>
         </div>
       </div>
     </aside>
@@ -251,6 +252,6 @@
       </div>
     </div>
 
-    <script type="module" src="./src/main.js?v=11"></script>
+    <script type="module" src="./src/main.js?v=12"></script>
   </body>
 </html>
