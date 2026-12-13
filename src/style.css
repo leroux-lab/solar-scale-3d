@@ -1054,26 +1054,6 @@ body.hud-hidden .planet-dock {
   .brand { flex-wrap: wrap; }
 }
 
-#order-controls { font-size: .8rem; }
-#toggle-solar-order {
-  appearance: none;
-  width: 32px;
-  height: 18px;
-  border-radius: 12px;
-  background: #34455a;
-  padding: 3px;
-  cursor: pointer;
-}
-#toggle-solar-order::before {
-  content: "";
-  display: block;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: white;
-}
-#toggle-solar-order:checked { background: #268cc2; }
-#toggle-solar-order:checked::before { transform: translateX(14px); }
 #solar-tools:not([hidden]) {
   display: flex;
   align-items: center;
