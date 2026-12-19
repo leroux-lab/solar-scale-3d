@@ -14,7 +14,7 @@
 
 - [x] **v2.0 Web Application (`Three.js` + `GitHub Pages`)** — Live at [https://leroux-lab.github.io/solar-scale-3d/](https://leroux-lab.github.io/solar-scale-3d/) (True Scale Lineup, World vs. World Volume Fit, Procedural `1024×512` PBR Assets, 4-Step SVG Quick-Start Tutorial)
 - [x] **v2.0 Windows Desktop Application (`Electron`)** — Packaged standalone `dist/SolarScale-win32-x64/SolarScale.exe` & `dist/SolarScale-Windows-x64.zip` (100% offline embedded server + native Save dialogs)
-- [x] **v2.0 Mobile Application (`PWA` & `Capacitor`)** — Installable offline Service Worker (`sw.js` v11), swipeable pull-down control sheet, portrait 3D framing, and offline `www/` Capacitor bundle
+- [x] **v2.0 Mobile Application (`PWA` & `Capacitor`)** — Installable offline Service Worker (`sw.js` v14), swipeable pull-down control sheet, portrait 3D framing, and offline `www/` Capacitor bundle
 
 ### 1. 🌐 Web Application (`Three.js` + `GitHub Pages`) — ✅ LIVE
 - **Live URL:** [https://leroux-lab.github.io/solar-scale-3d/](https://leroux-lab.github.io/solar-scale-3d/)
@@ -39,7 +39,7 @@
 ### 3. 📱 Mobile Application (`PWA` & `Capacitor`) — ✅ LIVE & INSTALLABLE
 - **Core Files:** `manifest.json`, `sw.js`, `icon-192.png`, `icon-512.png`, `icon.svg`, `capacitor.config.json`, `scripts/prepare-mobile-www.cjs`
 - **Features Shipped:**
-  - **Offline Service Worker (`sw.js`, cache `solar-scale-3d-v11`):** Uses Network-First (with cache fallback) for HTML/CSS/JS so mobile PWAs pick up updates immediately when online, while keeping Cache-First for icons and Three.js modules for offline execution after installing to iOS (**Safari -> Share -> Add to Home Screen**) or Android (**Chrome -> Install App**).
+  - **Offline Service Worker (`sw.js`, cache `solar-scale-3d-v14`):** Uses Network-First (with cache fallback) for HTML/CSS/JS so mobile PWAs pick up updates immediately when online, while keeping Cache-First for icons and Three.js modules for offline execution after installing to iOS (**Safari -> Share -> Add to Home Screen**) or Android (**Chrome -> Install App**).
   - **Swipeable Pull-Down Control Sheet (`#panel-drag-handle`):** Touch drag-down/pull-up gesture and tap-to-minimize header (`▼ Pull Down to Hide` / `▲ Tap or Pull Up to Show`) so mobile users can slide the control panel down to a compact bottom peek bar.
   - **Portrait 3D Framing (`getMobilePortraitBoost()`):** Automatically steps the 3D camera back on vertical phone screens (`aspect < 1.0`) so planets and floating labels sit cleanly above the bottom control sheet.
   - **Capacitor Native Bundle (`www/`):** Built via `npm run mobile:prep` (`scripts/prepare-mobile-www.cjs`), bundling local offline Three.js inside `www/vendor/three/` for Android Studio (`.apk`) / Xcode (`.ipa`).
